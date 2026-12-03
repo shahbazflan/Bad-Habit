@@ -52,12 +52,30 @@
         window.addEventListener('error', function(event) {
           var src = String((event && event.filename) || '');
           var msg = String((event && event.message) || '');
-          if (isIgnorableNoise(src, msg)) {
+          var stack = String((event && event.error && event.error.stack) || '');
+          if (isIgnorableNoise(src, msg) || isIgnorableNoise(stack, msg)) {
             if (event && typeof event.preventDefault === 'function') {
               event.preventDefault();
             }
+            if (event && typeof event.stopImmediatePropagation === 'function') {
+              event.stopImmediatePropagation();
+            }
           }
         }, true);
+
+        var prevOnError = typeof window.onerror === 'function' ? window.onerror : null;
+        window.onerror = function(message, source, lineno, colno, error) {
+          var src = String(source || '');
+          var msg = String(message || '');
+          var stack = String((error && error.stack) || '');
+          if (isIgnorableNoise(src, msg) || isIgnorableNoise(stack, msg)) {
+            return true;
+          }
+          if (prevOnError) {
+            return prevOnError.apply(this, arguments);
+          }
+          return false;
+        };
 
         window.addEventListener('unhandledrejection', function(event) {
           var reason = event && event.reason;
@@ -66,6 +84,9 @@
           if (isIgnorableNoise(stack, msg)) {
             if (event && typeof event.preventDefault === 'function') {
               event.preventDefault();
+            }
+            if (event && typeof event.stopImmediatePropagation === 'function') {
+              event.stopImmediatePropagation();
             }
           }
         }, true);

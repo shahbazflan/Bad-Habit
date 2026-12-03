@@ -29,60 +29,70 @@ export function initGlobalErrorHandlers(): void {
   if (globalHandlersInitialized || typeof window === 'undefined') return;
   globalHandlersInitialized = true;
 
-  window.addEventListener('error', (event: ErrorEvent) => {
-    const filename = String(event?.filename || '');
-    const message = String(event?.message || event?.error?.message || '');
-    const stack = String(event?.error?.stack || '');
-    if (
-      isBenignRuntimeSource(filename) ||
-      isBenignRuntimeSource(stack) ||
-      shouldIgnoreErrorMessage(message)
-    ) {
+  window.addEventListener(
+    'error',
+    (event: ErrorEvent) => {
+      const filename = String(event?.filename || '');
+      const message = String(event?.message || event?.error?.message || '');
+      const stack = String(event?.error?.stack || '');
+      if (
+        isBenignRuntimeSource(filename) ||
+        isBenignRuntimeSource(stack) ||
+        shouldIgnoreErrorMessage(message)
+      ) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      console.error('[BAD HABIT] Global error captured:', {
+        message: message || 'Unknown error',
+        filename: event?.filename,
+        lineno: event?.lineno,
+        colno: event?.colno,
+      });
+    },
+    true
+  );
+
+  window.addEventListener(
+    'unhandledrejection',
+    (event: PromiseRejectionEvent) => {
+      const reason = event?.reason;
+      const message =
+        reason instanceof Error
+          ? reason.message
+          : typeof reason === 'string'
+          ? reason
+          : reason && typeof reason === 'object' && 'message' in reason
+          ? String((reason as { message?: unknown }).message || '')
+          : '';
+      const stack = reason instanceof Error ? String(reason.stack || '') : '';
+
+      if (
+        !reason ||
+        isBenignRuntimeSource(stack) ||
+        shouldIgnoreErrorMessage(message) ||
+        shouldIgnoreErrorMessage(stack)
+      ) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+
+      // Prevent aborted fetch errors from crashing or spamming console
+      if (
+        (reason instanceof DOMException && reason.name === 'AbortError') ||
+        (reason instanceof Error && reason.name === 'AbortError')
+      ) {
+        event.preventDefault();
+        return;
+      }
+
+      console.error('[BAD HABIT] Unhandled promise rejection captured:', message || 'Unhandled promise rejection');
       event.preventDefault();
-      return;
-    }
-    console.error('[BAD HABIT] Global error captured:', {
-      message: message || 'Unknown error',
-      filename: event?.filename,
-      lineno: event?.lineno,
-      colno: event?.colno,
-    });
-  });
-
-  window.addEventListener('unhandledrejection', (event: PromiseRejectionEvent) => {
-    const reason = event?.reason;
-    const message =
-      reason instanceof Error
-        ? reason.message
-        : typeof reason === 'string'
-        ? reason
-        : reason && typeof reason === 'object' && 'message' in reason
-        ? String((reason as { message?: unknown }).message || '')
-        : '';
-    const stack = reason instanceof Error ? String(reason.stack || '') : '';
-
-    if (
-      !reason ||
-      isBenignRuntimeSource(stack) ||
-      shouldIgnoreErrorMessage(message) ||
-      shouldIgnoreErrorMessage(stack)
-    ) {
-      event.preventDefault();
-      return;
-    }
-
-    // Prevent aborted fetch errors from crashing or spamming console
-    if (
-      (reason instanceof DOMException && reason.name === 'AbortError') ||
-      (reason instanceof Error && reason.name === 'AbortError')
-    ) {
-      event.preventDefault();
-      return;
-    }
-
-    console.error('[BAD HABIT] Unhandled promise rejection captured:', message || 'Unhandled promise rejection');
-    event.preventDefault();
-  });
+    },
+    true
+  );
 
   window.addEventListener('vite:preloadError', (event) => {
     try {
