@@ -417,7 +417,6 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#222020',
     colorGroup: 'shirts',
     image: '/assets/shirts/magnum_boxy_front_v2.webp',
-    editorialImage: '/assets/shirts/magnum_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: 'Deep black heavyweight matte poplin with structured collar stand, tonal buttons, and architectural straight hem',
@@ -432,7 +431,6 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#796e63',
     colorGroup: 'shirts',
     image: '/assets/shirts/rough_boxy_front_v2.webp',
-    editorialImage: '/assets/shirts/rough_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: 'Crisp textured European poplin with original branded labels, wide camp collar, and relaxed architectural tailoring',
@@ -447,7 +445,6 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#5a3330',
     colorGroup: 'shirts',
     image: '/assets/shirts/maroon_boxy_front_v2.webp',
-    editorialImage: '/assets/shirts/maroon_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: 'Rich maroon garment-washed poplin with unstructured camp collar, clean tonal stitching, and breathable relaxed fit',
@@ -462,7 +459,6 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#3c2e28',
     colorGroup: 'shirts',
     image: '/assets/shirts/espresso_boxy_front_v2.webp',
-    editorialImage: '/assets/shirts/espresso_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: 'Ultra-smooth washed mulberry silk blend with fluid drape, tonal buttons, and architectural camp collar',
@@ -491,7 +487,6 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#e8e6e4',
     colorGroup: 'shirts',
     image: '/assets/shirts/foam_boxy_front_v2.webp',
-    editorialImage: '/assets/shirts/foam_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: '100% lightweight European poplin cotton with relaxed camp collar, mother-of-pearl buttons, and structured straight hem',
@@ -538,7 +533,9 @@ export function getProductDisplayImage(productId?: string | null, fallbackImage?
   if (productId) {
     const product = PRODUCT_BY_ID.get(productId);
     if (product?.editorialImage) return product.editorialImage;
-    if (product?.image && !fallbackImage) return product.image;
+    if (product?.image && (!fallbackImage || isEditorialProductImage(fallbackImage))) {
+      return product.image;
+    }
   }
   return fallbackImage || '';
 }

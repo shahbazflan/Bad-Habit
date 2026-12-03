@@ -2667,7 +2667,7 @@ const PAGE_SEO_LIST = [
   { id: 'BH-S05', name: 'Magnum Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/magnum_boxy_front_v2.webp', description: 'Magnum Shirt (Rough Cuban collar) — Matte poplin by BAD HABIT. PKR 4,249.' },
   { id: 'BH-S06', name: 'Rough Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/rough_boxy_front_v2.webp', description: 'Rough Shirt (Rough Cuban collar) — Textured European poplin by BAD HABIT. PKR 4,249.' },
   { id: 'BH-S04', name: 'Maroon Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/maroon_boxy_front_v2.webp', description: 'Maroon Shirt (Rough Cuban collar) — Garment-washed poplin by BAD HABIT. PKR 4,249.' },
-  { id: 'BH-S03', name: 'Espresso Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/espresso_boxy_photo_v3.webp', description: 'Espresso Shirt (Rough Cuban collar) — Washed mulberry silk blend by BAD HABIT. PKR 4,249.' },
+  { id: 'BH-S03', name: 'Espresso Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/espresso_boxy_front_v2.webp', description: 'Espresso Shirt (Rough Cuban collar) — Washed mulberry silk blend by BAD HABIT. PKR 4,249.' },
   { id: 'BH-S02', name: 'Cream Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/cream_boxy_front_v2.webp', description: 'Cream Shirt (Rough Cuban collar) — Textured slub cotton by BAD HABIT. PKR 4,249.' },
   { id: 'BH-S01', name: 'Foam Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/foam_boxy_front_v2.webp', description: 'Foam Shirt (Rough Cuban collar) — European poplin cotton by BAD HABIT. PKR 4,249.' },
 ];
@@ -2807,6 +2807,41 @@ const vercelApp = express();
 vercelApp.use((req, res, next) => {
   delete req.headers.range;
   res.setHeader('Accept-Ranges', 'none');
+
+  // Reconstruct /api/<subpath> when Vercel rewrites /api/(.*) -> /api?__apiPath=$1
+  const rawApiPathVal = req.query?.__apiPath;
+  const rawApiPath = Array.isArray(rawApiPathVal)
+    ? String(rawApiPathVal[0] || '')
+    : typeof rawApiPathVal === 'string'
+      ? rawApiPathVal
+      : '';
+
+  if (rawApiPath) {
+    const cleanSub = rawApiPath.replace(/^\/+/, '');
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(req.query)) {
+      if (k === '__apiPath') continue;
+      if (Array.isArray(v)) {
+        for (const item of v) params.append(k, String(item));
+      } else if (v !== undefined) {
+        params.append(k, String(v));
+      }
+    }
+    delete (req.query as Record<string, unknown>).__apiPath;
+    const qs = params.toString();
+    req.url = `/api/${cleanSub}${qs ? `?${qs}` : ''}`;
+  } else if (
+    (req.url === '/api' ||
+      req.url.startsWith('/api?') ||
+      req.url === '/api/index' ||
+      req.url.startsWith('/api/index?')) &&
+    req.originalUrl &&
+    req.originalUrl.startsWith('/api/') &&
+    !req.originalUrl.startsWith('/api/index')
+  ) {
+    req.url = req.originalUrl;
+  }
+
   next();
 });
 vercelApp.use(compression({ threshold: 1024 }));
