@@ -154,7 +154,7 @@ export function preloadCategoryImages(
     const firstBatch = products
       .filter((p) => p.category.toLowerCase() === category)
       .slice(0, batchCount)
-      .map((p) => p.image);
+      .map((p) => p.editorialImage || p.image);
     preloadUrls(firstBatch, 2);
   }
 }
@@ -167,9 +167,14 @@ export function preloadProductDetailImages(product: Product) {
   if (typeof window === 'undefined' || !product || isConstrainedNetwork()) return;
 
   const urls: string[] = [];
-  if (product.image) urls.push(product.image);
-  const nextAngle = product.backImage || product.frontAndBackImage;
-  if (nextAngle) urls.push(nextAngle);
+  if (product.editorialImage) {
+    urls.push(product.editorialImage);
+    if (product.image) urls.push(product.image);
+  } else {
+    if (product.image) urls.push(product.image);
+    const nextAngle = product.backImage || product.frontAndBackImage;
+    if (nextAngle) urls.push(nextAngle);
+  }
 
   preloadUrls(urls, 2);
 }
@@ -215,7 +220,7 @@ export function preloadNextCarouselPage(
   const start = nextPage * itemsPerPage;
   const nextUrls = products
     .slice(start, start + itemsPerPage)
-    .map((p) => getSmallVariantUrl(p.image));
+    .map((p) => getSmallVariantUrl(p.editorialImage || p.image));
   preloadUrls(nextUrls, 2);
 }
 

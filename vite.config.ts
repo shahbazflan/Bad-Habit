@@ -192,6 +192,7 @@ export default defineConfig(({ command }) => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     build: {
+      target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {

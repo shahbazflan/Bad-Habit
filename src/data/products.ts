@@ -25,6 +25,7 @@ export interface Product {
   colorHex: string;
   colorGroup: ColorGroup;
   image: string; // Transparent front garment / primary showcase cutout
+  editorialImage?: string; // Full-frame editorial photo (for framed showcase)
   frontAndBackImage?: string; // Front & back showcase slide (second image in details)
   backImage?: string; // Transparent back garment cutout
   detailImages?: string[]; // High-definition close-up detail cutouts
@@ -67,6 +68,10 @@ export function getSmallVariantUrl(url: string): string {
   const query = qIdx >= 0 ? url.slice(qIdx) : '';
 
   if (base.endsWith('_sm.webp') || !base.endsWith('.webp')) {
+    return url;
+  }
+
+  if (base.endsWith('_photo_v4.webp')) {
     return url;
   }
 
@@ -412,6 +417,7 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#222020',
     colorGroup: 'shirts',
     image: '/assets/shirts/magnum_boxy_front_v2.webp',
+    editorialImage: '/assets/shirts/magnum_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: 'Deep black heavyweight matte poplin with structured collar stand, tonal buttons, and architectural straight hem',
@@ -426,6 +432,7 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#796e63',
     colorGroup: 'shirts',
     image: '/assets/shirts/rough_boxy_front_v2.webp',
+    editorialImage: '/assets/shirts/rough_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: 'Crisp textured European poplin with original branded labels, wide camp collar, and relaxed architectural tailoring',
@@ -440,6 +447,7 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#5a3330',
     colorGroup: 'shirts',
     image: '/assets/shirts/maroon_boxy_front_v2.webp',
+    editorialImage: '/assets/shirts/maroon_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: 'Rich maroon garment-washed poplin with unstructured camp collar, clean tonal stitching, and breathable relaxed fit',
@@ -454,6 +462,7 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#3c2e28',
     colorGroup: 'shirts',
     image: '/assets/shirts/espresso_boxy_front_v2.webp',
+    editorialImage: '/assets/shirts/espresso_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: 'Ultra-smooth washed mulberry silk blend with fluid drape, tonal buttons, and architectural camp collar',
@@ -482,6 +491,7 @@ const RAW_PRODUCTS: Product[] = [
     colorHex: '#e8e6e4',
     colorGroup: 'shirts',
     image: '/assets/shirts/foam_boxy_front_v2.webp',
+    editorialImage: '/assets/shirts/foam_boxy_photo_v4.webp',
     price: 'PKR 4,249',
     originalPrice: 'PKR 4,999',
     fabric: '100% lightweight European poplin cotton with relaxed camp collar, mother-of-pearl buttons, and structured straight hem',
@@ -492,6 +502,7 @@ const RAW_PRODUCTS: Product[] = [
 export const PRODUCTS: Product[] = RAW_PRODUCTS.map((p) => ({
   ...p,
   image: withAssetVersion(p.image),
+  editorialImage: p.editorialImage ? withAssetVersion(p.editorialImage) : undefined,
   backImage: p.backImage ? withAssetVersion(p.backImage) : undefined,
   frontAndBackImage: p.frontAndBackImage ? withAssetVersion(p.frontAndBackImage) : undefined,
   detailImages: p.detailImages ? p.detailImages.map(withAssetVersion) : undefined,
@@ -519,6 +530,22 @@ const SUBTITLE_BY_PRODUCT_ID = new Map<string, string>(
 export function getProductSubtitle(productId?: string | null): string | undefined {
   if (!productId) return undefined;
   return SUBTITLE_BY_PRODUCT_ID.get(productId);
+}
+
+const PRODUCT_BY_ID = new Map<string, Product>(PRODUCTS.map((p) => [p.id, p]));
+
+export function getProductDisplayImage(productId?: string | null, fallbackImage?: string): string {
+  if (productId) {
+    const product = PRODUCT_BY_ID.get(productId);
+    if (product?.editorialImage) return product.editorialImage;
+    if (product?.image && !fallbackImage) return product.image;
+  }
+  return fallbackImage || '';
+}
+
+export function isEditorialProductImage(src?: string | null): boolean {
+  if (!src) return false;
+  return src.includes('_boxy_photo_v4') || src.includes('espresso_boxy_photo_v3');
 }
 
 export interface ShirtCardFrame {

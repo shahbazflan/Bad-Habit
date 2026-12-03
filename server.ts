@@ -38,7 +38,7 @@ const PRODUCT_SEO_LIST: ProductSeoRecord[] = [
   { id: 'BH-S05', name: 'Magnum Shirt', category: 'Shirts', price: 'PKR 4,249', numericPrice: '4249', image: '/assets/shirts/magnum_boxy_front_v2.webp', description: 'Magnum Shirt (Rough Cuban collar) — Matte poplin by BAD HABIT. PKR 4,249.' },
   { id: 'BH-S06', name: 'Rough Shirt', category: 'Shirts', price: 'PKR 4,249', numericPrice: '4249', image: '/assets/shirts/rough_boxy_front_v2.webp', description: 'Rough Shirt (Rough Cuban collar) — Textured European poplin by BAD HABIT. PKR 4,249.' },
   { id: 'BH-S04', name: 'Maroon Shirt', category: 'Shirts', price: 'PKR 4,249', numericPrice: '4249', image: '/assets/shirts/maroon_boxy_front_v2.webp', description: 'Maroon Shirt (Rough Cuban collar) — Garment-washed poplin by BAD HABIT. PKR 4,249.' },
-  { id: 'BH-S03', name: 'Espresso Shirt', category: 'Shirts', price: 'PKR 4,249', numericPrice: '4249', image: '/assets/shirts/espresso_boxy_front_v2.webp', description: 'Espresso Shirt (Rough Cuban collar) — Washed mulberry silk blend by BAD HABIT. PKR 4,249.' },
+  { id: 'BH-S03', name: 'Espresso Shirt', category: 'Shirts', price: 'PKR 4,249', numericPrice: '4249', image: '/assets/shirts/espresso_boxy_photo_v3.webp', description: 'Espresso Shirt (Rough Cuban collar) — Washed mulberry silk blend by BAD HABIT. PKR 4,249.' },
   { id: 'BH-S02', name: 'Cream Shirt', category: 'Shirts', price: 'PKR 4,249', numericPrice: '4249', image: '/assets/shirts/cream_boxy_front_v2.webp', description: 'Cream Shirt (Rough Cuban collar) — Textured slub cotton by BAD HABIT. PKR 4,249.' },
   { id: 'BH-S01', name: 'Foam Shirt', category: 'Shirts', price: 'PKR 4,249', numericPrice: '4249', image: '/assets/shirts/foam_boxy_front_v2.webp', description: 'Foam Shirt (Rough Cuban collar) — European poplin cotton by BAD HABIT. PKR 4,249.' },
 ];
@@ -95,6 +95,15 @@ function injectSocialAndPreloadMeta(html: string, req: express.Request): string 
   let out = html
     .replace(/https:\/\/storebadhabit\.com\/og-bad-habit\.jpg/g, escapeHtmlAttr(ogImageUrl))
     .replace(/https:\/\/storebadhabit\.com\//g, escapeHtmlAttr(ogUrl));
+
+  const envFbAppId = (process.env.FB_APP_ID || '').trim();
+  if (envFbAppId) {
+    if (/<meta\s+property="fb:app_id"/i.test(out)) {
+      out = out.replace(/(<meta\s+property="fb:app_id"\s+content=")[^"]*(")/i, `$1${escapeHtmlAttr(envFbAppId)}$2`);
+    } else {
+      out = out.replace(/<meta\s+property="og:site_name"/i, `<meta property="fb:app_id" content="${escapeHtmlAttr(envFbAppId)}" />\n    <meta property="og:site_name"`);
+    }
+  }
 
   if (product) {
     const title = `${product.name} — BAD HABIT`;
@@ -173,6 +182,7 @@ async function startServer() {
     app.use(
       '/assets',
       express.static(path.join(__dirname, 'public', 'assets'), {
+        acceptRanges: false,
         maxAge: '10m',
         setHeaders: (res, filePath) => {
           res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=3600');
@@ -291,6 +301,7 @@ export class ErrorOverlay {}
 
     app.use(
       express.static(path.join(__dirname, 'public'), {
+        acceptRanges: false,
         maxAge: '10m',
         setHeaders: (res) => {
           res.setHeader('Cache-Control', 'public, max-age=600, stale-while-revalidate=3600');
@@ -320,6 +331,7 @@ export class ErrorOverlay {}
             .status(200)
             .set({
               'Content-Type': 'text/html; charset=utf-8',
+              'Accept-Ranges': 'none',
               'Cache-Control': 'public, max-age=0, must-revalidate',
             })
             .send(enhancedHtml);
@@ -346,6 +358,7 @@ export class ErrorOverlay {}
     app.use(
       '/assets',
       express.static(path.join(distPath, 'assets'), {
+        acceptRanges: false,
         maxAge: '7d',
         setHeaders: (res, filePath) => {
           if (/\.(js|css|woff2)$/i.test(filePath)) {
@@ -362,6 +375,7 @@ export class ErrorOverlay {}
     app.use(
       '/assets',
       express.static(path.join(__dirname, 'public', 'assets'), {
+        acceptRanges: false,
         maxAge: '7d',
         setHeaders: (res, filePath) => {
           res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=2592000');
@@ -376,6 +390,7 @@ export class ErrorOverlay {}
     app.use(
       express.static(distPath, {
         index: false,
+        acceptRanges: false,
         maxAge: '7d',
         setHeaders: (res, filePath) => {
           const baseName = path.basename(filePath);
@@ -395,6 +410,7 @@ export class ErrorOverlay {}
     app.use(
       express.static(path.join(__dirname, 'public'), {
         index: false,
+        acceptRanges: false,
         maxAge: '7d',
         setHeaders: (res) => {
           res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=2592000');
@@ -410,8 +426,9 @@ export class ErrorOverlay {}
     app.get('*', (req, res) => {
       if (cachedProdHtml) {
         const enhancedHtml = injectSocialAndPreloadMeta(cachedProdHtml, req);
+        res.setHeader('Accept-Ranges', 'none');
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-        res.type('html').send(enhancedHtml);
+        res.status(200).type('html').send(enhancedHtml);
       } else {
         res.status(200).send('BAD HABIT luxury streetwear store is starting up...');
       }

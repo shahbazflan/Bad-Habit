@@ -31,7 +31,7 @@ const buildWishlistEntry = (product: Product): WishlistItem => ({
   productId: product.id,
   name: product.name,
   price: product.price,
-  image: product.image,
+  image: product.editorialImage || product.image,
   category: product.category,
   addedAt: new Date().toISOString(),
 });
@@ -419,7 +419,7 @@ export const MemberProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                   productId: product.id,
                   name: product.name,
                   price: product.price,
-                  image: product.image,
+                  image: product.editorialImage || product.image,
                   category: product.category,
                   action: 'add',
                 });

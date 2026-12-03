@@ -1,7 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import { useMember } from '../context/MemberContext';
-import { PRODUCTS, getProductSubtitle } from '../data/products';
+import {
+  PRODUCTS,
+  getProductSubtitle,
+  getProductDisplayImage,
+  isEditorialProductImage,
+} from '../data/products';
 import { SmartImage } from './SmartImage';
 
 const prefetchCheckoutView = () => {
@@ -148,16 +153,22 @@ export const ShoppingBagDrawer: React.FC = () => {
           ) : (
             items.map((item) => {
               const lineTotal = item.price * item.quantity;
+              const displaySrc = getProductDisplayImage(item.productId, item.image);
+              const isEditorial = isEditorialProductImage(displaySrc);
               return (
                 <div key={`${item.productId}-${item.size}`} className="py-4 flex gap-4 items-center">
                   {/* Thumbnail */}
-                  <div className="relative w-20 h-24 shrink-0 bg-white/5 rounded-2xl border border-white/10 flex items-center justify-center p-1.5 overflow-hidden">
+                  <div
+                    className={`relative w-20 h-24 shrink-0 bg-white/5 rounded-2xl border border-white/15 flex items-center justify-center ${
+                      isEditorial ? 'p-0' : 'p-1.5'
+                    } overflow-hidden`}
+                  >
                     <SmartImage
-                      src={item.image}
+                      src={displaySrc}
                       alt={item.name}
-                      className="w-full h-full object-contain select-none"
+                      className={`w-full h-full ${isEditorial ? 'object-cover object-top' : 'object-contain'} select-none`}
                       sizes="80px"
-                      skeletonClassName="inset-1 rounded-[0.35rem]"
+                      skeletonClassName={isEditorial ? 'inset-0 rounded-2xl' : 'inset-1 rounded-[0.35rem]'}
                       skeletonVariant="compact"
                       loading="lazy"
                       decoding="async"

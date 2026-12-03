@@ -48,6 +48,8 @@ export const MobileProductGrid: React.FC<MobileProductGridProps> = ({
   const renderProductCard = (product: Product, index: number) => {
     const saved = isInWishlist(product.id);
     const frame = getGarmentCardFrame(product.id);
+    const hasEditorial = Boolean(product.editorialImage);
+
     return (
       <div
         key={product.id}
@@ -63,7 +65,11 @@ export const MobileProductGrid: React.FC<MobileProductGridProps> = ({
         onPointerEnter={() => preloadProductDetailImages(product)}
         onTouchStart={() => preloadProductDetailImages(product)}
         onFocus={() => preloadProductDetailImages(product)}
-        className="group relative w-full rounded-[0.5rem] bg-white/[0.14] hover:bg-white/[0.18] active:scale-[0.98] border border-white/25 backdrop-blur-[6px] [contain:layout_style] p-2.5 sm:p-3 flex flex-col items-center justify-between transition-[transform,background-color] duration-150 cursor-pointer outline-none text-center shadow-[0_4px_16px_rgba(4,24,43,0.15)]"
+        className={`group relative w-full ${
+          hasEditorial
+            ? 'rounded-[1.25rem] bg-gradient-to-b from-sky-300/25 via-sky-500/20 to-[#0e3257]/45 hover:from-sky-300/30 hover:via-sky-500/25 hover:to-[#0e3257]/50 border-white/35 shadow-[0_14px_36px_rgba(4,24,43,0.28)] p-2.5 sm:p-3'
+            : 'rounded-[0.5rem] bg-white/[0.14] hover:bg-white/[0.18] border-white/25 shadow-[0_4px_16px_rgba(4,24,43,0.15)] p-2.5 sm:p-3'
+        } active:scale-[0.98] border backdrop-blur-[8px] [contain:layout_style] flex flex-col items-center justify-between transition-[transform,background-color] duration-150 cursor-pointer outline-none text-center`}
         aria-label={`${product.name} — ${product.soldOut ? 'Sold Out' : product.price}`}
       >
         {/* Wishlist Heart Toggle */}
@@ -108,23 +114,40 @@ export const MobileProductGrid: React.FC<MobileProductGridProps> = ({
           </div>
         )}
 
-        {/* Full Garment Image Centered: balanced visual fit across all articles */}
-        <div
-          className={`w-full h-72 sm:h-76 flex items-center justify-center relative overflow-hidden ${frame.mobileGridPaddingClass}`}
-        >
-          <SmartImage
-            src={product.image}
-            alt={product.name}
-            responsive={false}
-            className={`${frame.mobileGridImgClass} h-full object-contain object-center select-none transition-transform duration-150 group-hover:scale-[1.02] ${
-              product.soldOut ? 'opacity-85' : ''
-            }`}
-            skeletonClassName="inset-3 rounded-[0.5rem]"
-            loading={index < 2 ? 'eager' : 'lazy'}
-            fetchPriority={index < 2 ? 'high' : 'low'}
-            decoding="async"
-          />
-        </div>
+        {/* Full Garment Image Centered or Large Editorial Cutout Inside Single Frame */}
+        {hasEditorial ? (
+          <div className="w-full h-80 sm:h-84 flex items-center justify-center relative overflow-hidden">
+            <SmartImage
+              src={product.editorialImage as string}
+              alt={product.name}
+              responsive={false}
+              className={`w-full h-full object-contain object-bottom select-none transition-transform duration-150 group-hover:scale-[1.03] ${
+                product.soldOut ? 'opacity-85' : ''
+              }`}
+              skeletonClassName="inset-2 rounded-[1rem]"
+              loading={index < 2 ? 'eager' : 'lazy'}
+              fetchPriority={index < 2 ? 'high' : 'low'}
+              decoding="async"
+            />
+          </div>
+        ) : (
+          <div
+            className={`w-full h-72 sm:h-76 flex items-center justify-center relative overflow-hidden ${frame.mobileGridPaddingClass}`}
+          >
+            <SmartImage
+              src={product.image}
+              alt={product.name}
+              responsive={false}
+              className={`${frame.mobileGridImgClass} h-full object-contain object-center select-none transition-transform duration-150 group-hover:scale-[1.02] ${
+                product.soldOut ? 'opacity-85' : ''
+              }`}
+              skeletonClassName="inset-3 rounded-[0.5rem]"
+              loading={index < 2 ? 'eager' : 'lazy'}
+              fetchPriority={index < 2 ? 'high' : 'low'}
+              decoding="async"
+            />
+          </div>
+        )}
 
         {/* Product Name Directly Beneath Image */}
         <div className="w-full mt-2 px-1">

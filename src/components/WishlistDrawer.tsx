@@ -1,7 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useMember } from '../context/MemberContext';
 import { useCart } from '../context/CartContext';
-import { PRODUCTS, getProductSubtitle } from '../data/products';
+import {
+  PRODUCTS,
+  getProductSubtitle,
+  getProductDisplayImage,
+  isEditorialProductImage,
+} from '../data/products';
 import { SmartImage } from './SmartImage';
 
 const SIZES = ['S', 'M', 'L', 'XL'] as const;
@@ -47,7 +52,7 @@ export const WishlistDrawer: React.FC = () => {
       price: numericPrice,
       formattedPrice: product.price,
       size: chosenSize,
-      image: product.image,
+      image: product.editorialImage || product.image,
       quantity: 1,
     });
     if (ok) {
@@ -149,18 +154,25 @@ export const WishlistDrawer: React.FC = () => {
               const activeSize = sizeById[item.productId] || 'M';
               const isRemoving = wishlistLoadingId === item.productId;
 
+              const displaySrc = getProductDisplayImage(item.productId, catalogItem?.image || item.image);
+              const isEditorial = isEditorialProductImage(displaySrc);
+
               return (
                 <div
                   key={item.productId}
                   className="rounded-[0.5rem] bg-white/[0.10] border border-white/20 p-3.5 flex gap-3.5 items-center shadow-sm"
                 >
-                  <div className="relative w-20 h-24 shrink-0 rounded-xl bg-white/[0.08] border border-white/15 p-1.5 flex items-center justify-center overflow-hidden">
+                  <div
+                    className={`relative w-20 h-24 shrink-0 rounded-xl bg-white/[0.08] border border-white/15 ${
+                      isEditorial ? 'p-0' : 'p-1.5'
+                    } flex items-center justify-center overflow-hidden`}
+                  >
                     <SmartImage
-                      src={catalogItem?.image || item.image}
+                      src={displaySrc}
                       alt={item.name}
-                      className="w-full h-full object-contain"
+                      className={`w-full h-full ${isEditorial ? 'object-cover object-top' : 'object-contain'}`}
                       sizes="80px"
-                      skeletonClassName="inset-1 rounded-[0.35rem]"
+                      skeletonClassName={isEditorial ? 'inset-0 rounded-xl' : 'inset-1 rounded-[0.35rem]'}
                       skeletonVariant="compact"
                       loading="lazy"
                       decoding="async"

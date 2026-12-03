@@ -132,15 +132,18 @@ export function ShowroomFloor({
     [selectedProduct]
   );
 
-  // Compile gallery of garment-only images for selected article:
-  // 1st image: Front View (cleanly isolated front garment)
-  // 2nd image: Back View / Front & Back showcase
-  // 3rd+ images: High-definition detail close-ups
+  // Compile gallery of garment images for selected article:
+  // Optional 0: Editorial photo (preserved background & colors in large rounded frame)
+  // Next: Front View (cleanly isolated front garment)
+  // Next: Back View / Front & Back showcase
+  // Next+: High-definition detail close-ups
   const activeGallery: { label: string; src: string }[] = React.useMemo(() => {
     if (!selectedProduct) return [];
-    const list: { label: string; src: string }[] = [
-      { label: 'Front', src: selectedProduct.image },
-    ];
+    const list: { label: string; src: string }[] = [];
+    if (selectedProduct.editorialImage) {
+      list.push({ label: 'Photo', src: selectedProduct.editorialImage });
+    }
+    list.push({ label: 'Front', src: selectedProduct.image });
     if (selectedProduct.backImage) {
       list.push({ label: 'Back', src: selectedProduct.backImage });
     } else if (selectedProduct.frontAndBackImage) {
@@ -452,7 +455,7 @@ export function ShowroomFloor({
       price: numericPrice,
       formattedPrice,
       size: selectedSize as 'S' | 'M' | 'L' | 'XL',
-      image: selectedProduct.image,
+      image: selectedProduct.editorialImage || selectedProduct.image,
     });
     if (addedTimerRef.current !== null) {
       window.clearTimeout(addedTimerRef.current);
@@ -464,7 +467,12 @@ export function ShowroomFloor({
   };
 
   const isRevealed = Boolean(selectedProduct);
-  const currentGarmentImage = activeGallery[selectedImageIndex]?.src || selectedProduct?.image;
+  const currentGarmentImage = activeGallery[selectedImageIndex]?.src || selectedProduct?.editorialImage || selectedProduct?.image;
+  const selectedHasEditorial = Boolean(selectedProduct?.editorialImage);
+  const isEditorialRevealActive = Boolean(selectedHasEditorial && selectedImageIndex === 0);
+  const revealFrontIdx = selectedHasEditorial ? 1 : 0;
+  const revealBackIdx = selectedHasEditorial ? 2 : 1;
+  const revealDetailCount = selectedProduct?.detailImages?.length || 0;
 
   // Split active products into discrete pages for desktop
   const pages: Product[][] = [];
@@ -964,6 +972,7 @@ export function ShowroomFloor({
                       <div className="w-full max-w-[1380px] mx-auto flex items-center justify-center gap-[clamp(12px,2.8vw,48px)] flex-nowrap">
                         {pageProducts.map((product) => {
                           const saved = isInWishlist(product.id);
+                          const hasEditorial = Boolean(product.editorialImage);
                           return (
                             <div
                               key={product.id}
@@ -1016,31 +1025,54 @@ export function ShowroomFloor({
                                 </div>
                               )}
 
-                              {/* Transparent Garment-Only Cutout floating in skyline runway with subtle cursor-tracked zoom */}
-                              <div
-                                className={`relative w-full h-[36vh] sm:h-[40vh] md:h-[44vh] min-h-[220px] max-h-[340px] flex items-center justify-center ${
-                                  product.category === 'Shirts' ? 'p-0' : 'p-1'
-                                }`}
-                              >
-                                <PrecisionZoomStage
-                                  zoomScale={1.15}
-                                  clipOverflow={false}
-                                  resetKey={product.id}
+                              {/* Garment Cutout OR Large Borderless Editorial Cutout */}
+                              {hasEditorial ? (
+                                <div className="relative w-full h-[40vh] sm:h-[44vh] md:h-[48vh] min-h-[250px] max-h-[380px] flex items-center justify-center">
+                                  <PrecisionZoomStage
+                                    zoomScale={1.15}
+                                    clipOverflow={false}
+                                    resetKey={product.id}
+                                  >
+                                    <SmartImage
+                                      src={product.editorialImage as string}
+                                      alt={product.name}
+                                      responsive={false}
+                                      className={`w-full h-full object-contain object-center select-none drop-shadow-[0_14px_26px_rgba(4,24,43,0.20)] ${
+                                        product.soldOut ? 'opacity-85' : ''
+                                      }`}
+                                      skeletonClassName="inset-4 rounded-2xl"
+                                      loading={isCurrentPage && isFullyInView ? 'eager' : 'lazy'}
+                                      decoding="async"
+                                      fetchPriority={isCurrentPage && isFullyInView ? 'high' : 'low'}
+                                    />
+                                  </PrecisionZoomStage>
+                                </div>
+                              ) : (
+                                <div
+                                  className={`relative w-full h-[36vh] sm:h-[40vh] md:h-[44vh] min-h-[220px] max-h-[340px] flex items-center justify-center ${
+                                    product.category === 'Shirts' ? 'p-0' : 'p-1'
+                                  }`}
                                 >
-                                  <SmartImage
-                                    src={product.image}
-                                    alt={product.name}
-                                    className={`${getGarmentCardFrame(product.id).desktopCardImgClass} h-full object-contain select-none ${
-                                      product.soldOut ? 'opacity-85' : ''
-                                    }`}
-                                    sizes="(max-width: 1024px) 220px, 275px"
-                                    skeletonClassName="inset-4 rounded-2xl"
-                                    loading={isCurrentPage && isFullyInView ? 'eager' : 'lazy'}
-                                    decoding="async"
-                                    fetchPriority={isCurrentPage && isFullyInView ? 'high' : 'low'}
-                                  />
-                                </PrecisionZoomStage>
-                              </div>
+                                  <PrecisionZoomStage
+                                    zoomScale={1.15}
+                                    clipOverflow={false}
+                                    resetKey={product.id}
+                                  >
+                                    <SmartImage
+                                      src={product.image}
+                                      alt={product.name}
+                                      className={`${getGarmentCardFrame(product.id).desktopCardImgClass} h-full object-contain select-none ${
+                                        product.soldOut ? 'opacity-85' : ''
+                                      }`}
+                                      sizes="(max-width: 1024px) 220px, 275px"
+                                      skeletonClassName="inset-4 rounded-2xl"
+                                      loading={isCurrentPage && isFullyInView ? 'eager' : 'lazy'}
+                                      decoding="async"
+                                      fetchPriority={isCurrentPage && isFullyInView ? 'high' : 'low'}
+                                    />
+                                  </PrecisionZoomStage>
+                                </div>
+                              )}
 
                             <div
                               className={`mt-2.5 flex flex-col items-center text-center transition-opacity duration-300 ${
@@ -1238,15 +1270,21 @@ export function ShowroomFloor({
               </button>
             </div>
 
-            {/* Center: Hero Garment Cutout Display + Color Dots Column Beside It */}
+            {/* Center: Hero Garment Cutout OR Large Borderless Editorial Cutout */}
             <div className="absolute left-1/2 -translate-x-1/2 bottom-[4vh] sm:bottom-[5vh] z-30 flex flex-col items-center pointer-events-auto select-none">
-              <div className="relative flex flex-col items-center justify-center w-[42vw] max-w-[540px] h-[58vh] sm:h-[62vh] md:h-[66vh] max-h-[620px]">
+              <div
+                className={`relative flex flex-col items-center justify-center ${
+                  isEditorialRevealActive
+                    ? 'w-[44vw] max-w-[560px] h-[60vh] sm:h-[64vh] md:h-[68vh] max-h-[640px]'
+                    : 'w-[42vw] max-w-[540px] h-[58vh] sm:h-[62vh] md:h-[66vh] max-h-[620px]'
+                }`}
+              >
                 {/* Small Size Guide Button on Top Right of Trousers & Shirts Articles */}
                 {(selectedProduct.category === 'Trousers' || selectedProduct.category === 'Shirts') && (
                   <button
                     type="button"
                     onClick={() => setIsSizeGuideOpen(true)}
-                    className="glass-capsule glass-capsule-hover absolute top-2 right-2 z-35 px-3 py-0.5 rounded-[0.25rem] text-[12px] font-grotesk font-semibold text-white inline-flex items-center gap-1 shadow-md transition-all cursor-pointer outline-none"
+                    className="glass-capsule glass-capsule-hover absolute top-2.5 right-2.5 z-35 px-3 py-0.5 rounded-[0.25rem] text-[12px] font-grotesk font-semibold text-white inline-flex items-center gap-1 shadow-md transition-all cursor-pointer outline-none"
                     aria-label={`Open ${selectedProduct.category.toLowerCase()} size guide`}
                   >
                     <svg className="w-3 h-3 text-white shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
@@ -1257,29 +1295,55 @@ export function ShowroomFloor({
                   </button>
                 )}
 
-                <PrecisionZoomStage
-                  zoomScale={2.35}
-                  allowClickToggle={true}
-                  clipOverflow={true}
-                  resetKey={`${selectedProduct.id}-${selectedImageIndex}`}
-                  onZoomStateChange={setIsDetailZooming}
-                  className="z-10 rounded-xl"
-                >
-                  <SmartImage
-                    src={currentGarmentImage || selectedProduct.image}
-                    alt={`${selectedProduct.name} ${activeGallery[selectedImageIndex]?.label || 'garment view'}`}
-                    className={`${
-                      selectedImageIndex <= 1
-                        ? getShirtDetailImageClass(selectedProduct.id, selectedImageIndex === 1, 'desktop')
-                        : 'w-full h-full'
-                    } object-contain select-none`}
-                    responsive={false}
-                    skeletonClassName="inset-6 rounded-2xl"
-                    loading="eager"
-                    decoding="async"
-                    fetchPriority="high"
-                  />
-                </PrecisionZoomStage>
+                {isEditorialRevealActive ? (
+                  <PrecisionZoomStage
+                    zoomScale={2.15}
+                    allowClickToggle={true}
+                    clipOverflow={true}
+                    resetKey={`${selectedProduct.id}-${selectedImageIndex}`}
+                    onZoomStateChange={setIsDetailZooming}
+                    className="z-10 rounded-xl"
+                  >
+                    <SmartImage
+                      src={currentGarmentImage || selectedProduct.image}
+                      alt={`${selectedProduct.name} editorial photo`}
+                      className="w-full h-full object-contain object-center select-none drop-shadow-[0_16px_32px_rgba(4,24,43,0.24)]"
+                      responsive={false}
+                      skeletonClassName="inset-6 rounded-2xl"
+                      loading="eager"
+                      decoding="async"
+                      fetchPriority="high"
+                    />
+                  </PrecisionZoomStage>
+                ) : (
+                  <PrecisionZoomStage
+                    zoomScale={2.35}
+                    allowClickToggle={true}
+                    clipOverflow={true}
+                    resetKey={`${selectedProduct.id}-${selectedImageIndex}`}
+                    onZoomStateChange={setIsDetailZooming}
+                    className="z-10 rounded-xl"
+                  >
+                    <SmartImage
+                      src={currentGarmentImage || selectedProduct.image}
+                      alt={`${selectedProduct.name} ${activeGallery[selectedImageIndex]?.label || 'garment view'}`}
+                      className={`${
+                        selectedImageIndex === revealFrontIdx || selectedImageIndex === revealBackIdx
+                          ? getShirtDetailImageClass(
+                              selectedProduct.id,
+                              selectedImageIndex === revealBackIdx,
+                              'desktop'
+                            )
+                          : 'w-full h-full'
+                      } object-contain select-none`}
+                      responsive={false}
+                      skeletonClassName="inset-6 rounded-2xl"
+                      loading="eager"
+                      decoding="async"
+                      fetchPriority="high"
+                    />
+                  </PrecisionZoomStage>
+                )}
 
                 {/* Vertical Column of Exact Color Dots Beside the Garment */}
                 {selectedColorVariants.length > 1 && (
@@ -1293,47 +1357,26 @@ export function ShowroomFloor({
                 )}
               </div>
 
-              {/* Front / Back / Details Garment Delicate View Switcher Pill */}
+              {/* Photo / Front / Back / Details Garment Delicate View Switcher Pill */}
               <div className="mt-2.5 flex items-center gap-2">
                 <div className="glass-capsule p-[2px] rounded-[0.25rem] flex items-center gap-0.5 shadow-sm">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedImageIndex(0)}
-                    className={`px-2.5 py-[2px] rounded-[0.2rem] text-[10.5px] sm:text-[11px] font-grotesk font-semibold tracking-[0.08em] uppercase transition-colors cursor-pointer ${
-                      selectedImageIndex === 0
-                        ? 'bg-white/28 border border-white/80 text-white shadow-sm'
-                        : 'text-white/80 hover:text-white hover:bg-white/15'
-                    }`}
-                  >
-                    Front
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedImageIndex(1)}
-                    className={`px-2.5 py-[2px] rounded-[0.2rem] text-[10.5px] sm:text-[11px] font-grotesk font-semibold tracking-[0.08em] uppercase transition-colors cursor-pointer ${
-                      selectedImageIndex === 1
-                        ? 'bg-white/28 border border-white/80 text-white shadow-sm'
-                        : 'text-white/80 hover:text-white hover:bg-white/15'
-                    }`}
-                  >
-                    Back
-                  </button>
-                  {activeGallery.slice(2).map((detailItem, offset) => {
-                    const detailIdx = offset + 2;
-                    const detailLabel =
-                      activeGallery.length === 3 ? 'Details' : detailItem.label;
+                  {activeGallery.map((item, idx) => {
+                    const displayLabel =
+                      item.label.startsWith('Details') && revealDetailCount === 1
+                        ? 'Details'
+                        : item.label;
                     return (
                       <button
-                        key={detailIdx}
+                        key={`${item.label}-${idx}`}
                         type="button"
-                        onClick={() => setSelectedImageIndex(detailIdx)}
+                        onClick={() => setSelectedImageIndex(idx)}
                         className={`px-2.5 py-[2px] rounded-[0.2rem] text-[10.5px] sm:text-[11px] font-grotesk font-semibold tracking-[0.08em] uppercase transition-colors cursor-pointer ${
-                          selectedImageIndex === detailIdx
+                          selectedImageIndex === idx
                             ? 'bg-white/28 border border-white/80 text-white shadow-sm'
                             : 'text-white/80 hover:text-white hover:bg-white/15'
                         }`}
                       >
-                        {detailLabel}
+                        {displayLabel}
                       </button>
                     );
                   })}
@@ -1344,7 +1387,7 @@ export function ShowroomFloor({
               <div className="mt-1.5 text-center">
                 <span className="text-[11px] font-mono tracking-widest text-slate-700 uppercase drop-shadow-[0_1px_2px_rgba(255,255,255,0.6)] font-medium">
                   {isDetailZooming
-                    ? `${activeGallery[selectedImageIndex]?.label || 'Garment'} · 2.35× Fabric Zoom`
+                    ? `${activeGallery[selectedImageIndex]?.label || 'Garment'} · ${isEditorialRevealActive ? '2.1×' : '2.35×'} Fabric Zoom`
                     : activeGallery[selectedImageIndex]?.label || 'Garment Display'}
                 </span>
               </div>
@@ -1444,31 +1487,38 @@ export function ShowroomFloor({
               {/* Thumbnail Previews for quick clicking */}
               {activeGallery.length > 1 && (
                 <div className="flex items-center gap-2 p-2 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 shadow-sm mt-2">
-                  {activeGallery.map((img, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setSelectedImageIndex(idx)}
-                      className={`relative w-12 h-12 rounded-xl p-0.5 overflow-hidden transition-all cursor-pointer ${
-                        selectedImageIndex === idx
-                          ? 'bg-white/40 border border-white scale-105'
-                          : 'opacity-60 hover:opacity-100 hover:bg-white/20'
-                      }`}
-                      title={img.label}
-                    >
-                      <SmartImage
-                        src={img.src}
-                        alt={img.label}
-                        className="w-full h-full object-contain"
-                        sizes="48px"
-                        skeletonClassName="inset-1 rounded-[0.35rem]"
-                        skeletonVariant="compact"
-                        loading="lazy"
-                        decoding="async"
-                        fetchPriority="low"
-                      />
-                    </button>
-                  ))}
+                  {activeGallery.map((img, idx) => {
+                    const isEditorialThumb = Boolean(selectedHasEditorial && idx === 0);
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setSelectedImageIndex(idx)}
+                        className={`relative w-12 h-12 rounded-xl ${
+                          isEditorialThumb ? 'p-0' : 'p-0.5'
+                        } overflow-hidden transition-all cursor-pointer ${
+                          selectedImageIndex === idx
+                            ? 'bg-white/40 border border-white scale-105'
+                            : 'opacity-60 hover:opacity-100 hover:bg-white/20'
+                        }`}
+                        title={img.label}
+                      >
+                        <SmartImage
+                          src={img.src}
+                          alt={img.label}
+                          className={`w-full h-full ${
+                            isEditorialThumb ? 'object-cover object-top' : 'object-contain'
+                          }`}
+                          sizes="48px"
+                          skeletonClassName={isEditorialThumb ? 'inset-0 rounded-xl' : 'inset-1 rounded-[0.35rem]'}
+                          skeletonVariant="compact"
+                          loading="lazy"
+                          decoding="async"
+                          fetchPriority="low"
+                        />
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1541,22 +1591,39 @@ export function ShowroomFloor({
               </div>
             )}
 
-            <div
-              className={`relative w-full h-[40vh] max-h-[360px] flex items-center justify-center ${getGarmentCardFrame(currentMobileProduct.id).mobileGridPaddingClass}`}
-            >
-              <SmartImage
-                src={currentMobileProduct.image}
-                alt={currentMobileProduct.name}
-                className={`${getGarmentCardFrame(currentMobileProduct.id).mobileGridImgClass} h-full object-contain select-none active:scale-98 transition-transform ${
-                  currentMobileProduct.soldOut ? 'opacity-85' : ''
-                }`}
-                sizes="280px"
-                skeletonClassName="inset-4 rounded-2xl"
-                loading="eager"
-                decoding="async"
-                fetchPriority="high"
-              />
-            </div>
+            {currentMobileProduct.editorialImage ? (
+              <div className="relative w-full h-[46vh] max-h-[420px] flex items-center justify-center">
+                <SmartImage
+                  src={currentMobileProduct.editorialImage}
+                  alt={currentMobileProduct.name}
+                  responsive={false}
+                  className={`w-full h-full object-contain object-center select-none active:scale-98 transition-transform drop-shadow-[0_14px_26px_rgba(4,24,43,0.22)] ${
+                    currentMobileProduct.soldOut ? 'opacity-85' : ''
+                  }`}
+                  skeletonClassName="inset-4 rounded-2xl"
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                />
+              </div>
+            ) : (
+              <div
+                className={`relative w-full h-[40vh] max-h-[360px] flex items-center justify-center ${getGarmentCardFrame(currentMobileProduct.id).mobileGridPaddingClass}`}
+              >
+                <SmartImage
+                  src={currentMobileProduct.image}
+                  alt={currentMobileProduct.name}
+                  className={`${getGarmentCardFrame(currentMobileProduct.id).mobileGridImgClass} h-full object-contain select-none active:scale-98 transition-transform ${
+                    currentMobileProduct.soldOut ? 'opacity-85' : ''
+                  }`}
+                  sizes="280px"
+                  skeletonClassName="inset-4 rounded-2xl"
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                />
+              </div>
+            )}
 
             <div className="mt-3.5 flex flex-col items-center text-center">
               <h3 className="font-display text-base font-bold text-slate-900 tracking-tight drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)]">
@@ -1632,7 +1699,7 @@ export function ShowroomFloor({
       {selectedProduct && (
         <div className="md:hidden absolute inset-0 z-30 overflow-y-auto overflow-x-hidden pt-[calc(76px+env(safe-area-inset-top))] pb-[calc(36px+env(safe-area-inset-bottom))] px-5 pointer-events-auto">
           <div className="w-full max-w-sm mx-auto flex flex-col items-center space-y-4">
-            {/* Garment Cutout Display + Color Dots Column */}
+            {/* Garment Cutout OR Large Single-Frame Editorial Cutout Display */}
             <div className="relative flex flex-col items-center w-full py-1">
               <div className="relative w-full flex items-center justify-center pl-2 pr-10">
                 {(selectedProduct.category === 'Trousers' || selectedProduct.category === 'Shirts') && (
@@ -1650,22 +1717,41 @@ export function ShowroomFloor({
                   </button>
                 )}
 
-                <div className="relative h-[38vh] max-h-[350px] w-full max-w-[300px] flex items-center justify-center">
-                  <SmartImage
-                    src={currentGarmentImage || selectedProduct.image}
-                    alt={`${selectedProduct.name} ${activeGallery[selectedImageIndex]?.label || 'garment view'}`}
-                    className={`${
-                      selectedImageIndex <= 1
-                        ? getShirtDetailImageClass(selectedProduct.id, selectedImageIndex === 1, 'mobile')
-                        : 'w-full h-full'
-                    } object-contain object-center select-none`}
-                    sizes="300px"
-                    skeletonClassName="inset-4 rounded-2xl"
-                    loading="eager"
-                    decoding="async"
-                    fetchPriority="high"
-                  />
-                </div>
+                {isEditorialRevealActive ? (
+                  <div className="relative h-[46vh] max-h-[430px] w-full max-w-[330px] flex items-center justify-center">
+                    <SmartImage
+                      src={currentGarmentImage || selectedProduct.image}
+                      alt={`${selectedProduct.name} editorial photo`}
+                      responsive={false}
+                      className="w-full h-full object-contain object-center select-none drop-shadow-[0_14px_28px_rgba(4,24,43,0.22)]"
+                      skeletonClassName="inset-4 rounded-2xl"
+                      loading="eager"
+                      decoding="async"
+                      fetchPriority="high"
+                    />
+                  </div>
+                ) : (
+                  <div className="relative h-[38vh] max-h-[350px] w-full max-w-[300px] flex items-center justify-center">
+                    <SmartImage
+                      src={currentGarmentImage || selectedProduct.image}
+                      alt={`${selectedProduct.name} ${activeGallery[selectedImageIndex]?.label || 'garment view'}`}
+                      className={`${
+                        selectedImageIndex === revealFrontIdx || selectedImageIndex === revealBackIdx
+                          ? getShirtDetailImageClass(
+                              selectedProduct.id,
+                              selectedImageIndex === revealBackIdx,
+                              'mobile'
+                            )
+                          : 'w-full h-full'
+                      } object-contain object-center select-none`}
+                      sizes="300px"
+                      skeletonClassName="inset-4 rounded-2xl"
+                      loading="eager"
+                      decoding="async"
+                      fetchPriority="high"
+                    />
+                  </div>
+                )}
 
                 {selectedColorVariants.length > 1 && (
                   <div className="absolute right-0 top-1/2 -translate-y-1/2 z-25">
@@ -1678,47 +1764,26 @@ export function ShowroomFloor({
                 )}
               </div>
 
-              {/* Front / Back / Details Delicate Toggle Pill (centered under garment container) */}
+              {/* Photo / Front / Back / Details Delicate Toggle Pill */}
               <div className="mt-2 w-full pl-2 pr-10 flex items-center justify-center">
                 <div className="glass-capsule p-[2px] rounded-[0.25rem] flex items-center gap-0.5 shadow-sm">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedImageIndex(0)}
-                    className={`px-2.5 py-[2px] rounded-[0.2rem] text-[10.5px] font-grotesk font-semibold tracking-[0.08em] uppercase transition-all cursor-pointer ${
-                      selectedImageIndex === 0
-                        ? 'bg-white/28 backdrop-blur-md border border-white/80 text-white shadow-sm'
-                        : 'text-white/80 hover:text-white'
-                    }`}
-                  >
-                    Front
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedImageIndex(1)}
-                    className={`px-2.5 py-[2px] rounded-[0.2rem] text-[10.5px] font-grotesk font-semibold tracking-[0.08em] uppercase transition-all cursor-pointer ${
-                      selectedImageIndex === 1
-                        ? 'bg-white/28 backdrop-blur-md border border-white/80 text-white shadow-sm'
-                        : 'text-white/80 hover:text-white'
-                    }`}
-                  >
-                    Back
-                  </button>
-                  {activeGallery.slice(2).map((detailItem, offset) => {
-                    const detailIdx = offset + 2;
-                    const detailLabel =
-                      activeGallery.length === 3 ? 'Details' : detailItem.label;
+                  {activeGallery.map((item, idx) => {
+                    const displayLabel =
+                      item.label.startsWith('Details') && revealDetailCount === 1
+                        ? 'Details'
+                        : item.label;
                     return (
                       <button
-                        key={detailIdx}
+                        key={`${item.label}-${idx}`}
                         type="button"
-                        onClick={() => setSelectedImageIndex(detailIdx)}
+                        onClick={() => setSelectedImageIndex(idx)}
                         className={`px-2.5 py-[2px] rounded-[0.2rem] text-[10.5px] font-grotesk font-semibold tracking-[0.08em] uppercase transition-all cursor-pointer ${
-                          selectedImageIndex === detailIdx
+                          selectedImageIndex === idx
                             ? 'bg-white/28 backdrop-blur-md border border-white/80 text-white shadow-sm'
                             : 'text-white/80 hover:text-white'
                         }`}
                       >
-                        {detailLabel}
+                        {displayLabel}
                       </button>
                     );
                   })}
@@ -1729,34 +1794,46 @@ export function ShowroomFloor({
             {/* Multi-view thumbnails */}
             {activeGallery.length > 1 && (
               <div className="w-full pl-2 pr-10 flex items-center justify-center gap-2 overflow-x-auto py-1">
-                {activeGallery.map((img, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setSelectedImageIndex(idx)}
-                    className={`relative w-12 h-12 rounded-xl p-1 overflow-hidden transition-all cursor-pointer ${
-                      selectedImageIndex === idx
-                        ? 'bg-white/40 border border-white scale-105'
-                        : 'bg-white/10 opacity-70'
-                    }`}
-                  >
-                    <SmartImage
-                      src={img.src}
-                      alt={img.label}
-                      className="w-full h-full object-contain"
-                      sizes="48px"
-                      skeletonClassName="inset-1 rounded-lg"
-                      loading="lazy"
-                      decoding="async"
-                      fetchPriority="low"
-                    />
-                  </button>
-                ))}
+                {activeGallery.map((img, idx) => {
+                  const isEditorialThumb = Boolean(selectedHasEditorial && idx === 0);
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => setSelectedImageIndex(idx)}
+                      className={`relative w-12 h-12 rounded-xl ${
+                        isEditorialThumb ? 'p-0' : 'p-1'
+                      } overflow-hidden transition-all cursor-pointer ${
+                        selectedImageIndex === idx
+                          ? 'bg-white/40 border border-white scale-105'
+                          : 'bg-white/10 opacity-70'
+                      }`}
+                    >
+                      <SmartImage
+                        src={img.src}
+                        alt={img.label}
+                        className={`w-full h-full ${isEditorialThumb ? 'object-cover object-top' : 'object-contain'}`}
+                        sizes="48px"
+                        skeletonClassName={isEditorialThumb ? 'inset-0 rounded-xl' : 'inset-1 rounded-lg'}
+                        skeletonVariant="compact"
+                        loading="lazy"
+                        decoding="async"
+                        fetchPriority="low"
+                      />
+                    </button>
+                  );
+                })}
               </div>
             )}
 
-            {/* Product details card */}
-            <div className="flex flex-col items-center text-center space-y-2 pt-1 w-full">
+            {/* Frosted Blue Details Panel Below */}
+            <div
+              className={`flex flex-col items-center text-center space-y-2 w-full ${
+                selectedHasEditorial
+                  ? 'rounded-[1rem] bg-gradient-to-b from-sky-300/24 via-[#164675]/45 to-[#0b2747]/65 border border-white/30 backdrop-blur-xl p-4 shadow-[0_12px_36px_rgba(4,24,43,0.34)]'
+                  : 'pt-1'
+              }`}
+            >
               {selectedProduct.soldOut && (
                 <span className="px-3.5 py-1 rounded-[0.25rem] bg-red-600/95 border border-white/50 text-white text-[14.5px] font-grotesk font-black tracking-[0.14em] uppercase">
                   SOLD OUT

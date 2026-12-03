@@ -63,13 +63,16 @@ export const MobileProductDetail: React.FC<MobileProductDetailProps> = ({
   const colorVariants = React.useMemo(() => getColorVariants(product), [product]);
 
   // Compile genuine garment images for this article:
-  // 1st image: Front View (cleanly isolated front garment)
-  // 2nd image: Back View / Front & Back showcase
-  // 3rd+ images: High-definition detail close-ups
+  // Optional 0: Editorial photo (preserved background & colors in large rounded frame)
+  // Next: Front View (cleanly isolated front garment)
+  // Next: Back View / Front & Back showcase
+  // Next+: High-definition detail close-ups
   const galleryImages: { label: string; src: string }[] = React.useMemo(() => {
-    const list: { label: string; src: string }[] = [
-      { label: 'Front', src: product.image },
-    ];
+    const list: { label: string; src: string }[] = [];
+    if (product.editorialImage) {
+      list.push({ label: 'Photo', src: product.editorialImage });
+    }
+    list.push({ label: 'Front', src: product.image });
     if (product.backImage) {
       list.push({ label: 'Back', src: product.backImage });
     } else if (product.frontAndBackImage) {
@@ -83,19 +86,22 @@ export const MobileProductDetail: React.FC<MobileProductDetailProps> = ({
     return list;
   }, [product]);
 
-  // Clamp gallery index and reset state when switching products
+  const hasEditorial = Boolean(product.editorialImage);
+  const isEditorialPhotoActive = Boolean(hasEditorial && activeImageIndex === 0);
+  const frontCutoutIndex = hasEditorial ? 1 : 0;
+  const backCutoutIndex = hasEditorial ? 2 : 1;
+  const detailCount = product.detailImages?.length || 0;
+
+  // Reset gallery index to 0 when switching products or categories
   useEffect(() => {
     if (product.category === 'Trousers' || product.category === 'Shirts') {
       void import('./SizeGuideModal').catch(() => {});
     }
-    setActiveImageIndex((prev) => {
-      if (prev < galleryImages.length) return prev;
-      return 0;
-    });
+    setActiveImageIndex(0);
     setSelectedSize('M');
     setAddedSuccess(false);
     setIsSizeGuideOpen(false);
-  }, [product, galleryImages.length]);
+  }, [product]);
 
   // Smart preloading: only warm the immediate next slide when on fast connections
   useEffect(() => {
@@ -134,7 +140,7 @@ export const MobileProductDetail: React.FC<MobileProductDetailProps> = ({
       price: numericPrice,
       formattedPrice: product.price,
       size: selectedSize,
-      image: product.image,
+      image: product.editorialImage || product.image,
       quantity: 1,
     });
 
@@ -179,26 +185,45 @@ export const MobileProductDetail: React.FC<MobileProductDetailProps> = ({
         ) : null}
       </div>
 
-      {/* 2. Centered Garment Display + Column of Color Dots Beside It */}
+      {/* 2. Centered Garment / Editorial Photo Display */}
       <div className="relative w-full flex flex-col items-center justify-center">
-        <div className="relative w-full h-[52vh] sm:h-[58vh] min-h-[340px] max-h-[540px] flex items-center justify-center pl-4 pr-12">
-          <SmartImage
-            src={currentImage}
-            alt={`${product.name} ${galleryImages[activeImageIndex]?.label || 'garment view'}`}
-            responsive={false}
-            className={`${
-              activeImageIndex <= 1
-                ? getShirtDetailImageClass(product.id, activeImageIndex === 1, 'mobile')
-                : 'w-full h-full'
-            } object-contain object-center select-none`}
-            skeletonClassName="inset-6 rounded-[0.5rem]"
-            loading="eager"
-            decoding="async"
-            fetchPriority="high"
-          />
+        <div
+          className={`relative w-full ${
+            isEditorialPhotoActive
+              ? 'h-[58vh] sm:h-[62vh] min-h-[390px] max-h-[600px] pl-2 pr-11'
+              : 'h-[52vh] sm:h-[58vh] min-h-[340px] max-h-[540px] pl-4 pr-12'
+          } flex items-center justify-center`}
+        >
+          {isEditorialPhotoActive ? (
+            <SmartImage
+              src={currentImage}
+              alt={`${product.name} editorial view`}
+              responsive={false}
+              className="w-full h-full object-contain object-center select-none drop-shadow-[0_14px_28px_rgba(4,24,43,0.22)]"
+              skeletonClassName="inset-4 rounded-[1rem]"
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+            />
+          ) : (
+            <SmartImage
+              src={currentImage}
+              alt={`${product.name} ${galleryImages[activeImageIndex]?.label || 'garment view'}`}
+              responsive={false}
+              className={`${
+                activeImageIndex === frontCutoutIndex || activeImageIndex === backCutoutIndex
+                  ? getShirtDetailImageClass(product.id, activeImageIndex === backCutoutIndex, 'mobile')
+                  : 'w-full h-full'
+              } object-contain object-center select-none`}
+              skeletonClassName="inset-6 rounded-[0.5rem]"
+              loading="eager"
+              decoding="async"
+              fetchPriority="high"
+            />
+          )}
 
           {/* Top-Right Stacked Controls: View Pill Above Size Guide (keeps top-left poster logos unobstructed) */}
-          <div className="absolute top-1 right-1 z-25 flex flex-col items-end gap-1">
+          <div className="absolute top-2 right-2 z-25 flex flex-col items-end gap-1">
             <span className="glass-capsule px-2 py-[2px] rounded-[0.25rem] text-[10px] font-grotesk font-semibold text-white tracking-wide">
               {galleryImages[activeImageIndex]?.label || 'Front'}
             </span>
@@ -231,47 +256,24 @@ export const MobileProductDetail: React.FC<MobileProductDetailProps> = ({
           )}
         </div>
 
-        {/* Dedicated Front / Back / Details Delicate Toggle Pill (centered directly under garment box) */}
+        {/* Dedicated View Switcher Pill (centered directly under garment/photo box) */}
         <div className="relative z-20 mt-2 w-full pl-4 pr-12 flex items-center justify-center">
           <div className="glass-capsule p-[2px] rounded-[0.25rem] flex items-center gap-0.5 shadow-sm">
-            <button
-              type="button"
-              onClick={() => setActiveImageIndex(0)}
-              className={`px-2.5 py-[2px] rounded-[0.2rem] text-[10.5px] font-grotesk font-semibold tracking-[0.08em] uppercase transition-colors cursor-pointer ${
-                activeImageIndex === 0
-                  ? 'bg-white/28 border border-white/80 text-white shadow-sm'
-                  : 'text-white/80 hover:text-white'
-              }`}
-            >
-              Front
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveImageIndex(1)}
-              className={`px-2.5 py-[2px] rounded-[0.2rem] text-[10.5px] font-grotesk font-semibold tracking-[0.08em] uppercase transition-colors cursor-pointer ${
-                activeImageIndex === 1
-                  ? 'bg-white/28 border border-white/80 text-white shadow-sm'
-                  : 'text-white/80 hover:text-white'
-              }`}
-            >
-              Back
-            </button>
-            {galleryImages.slice(2).map((detailItem, offset) => {
-              const detailIdx = offset + 2;
-              const detailLabel =
-                galleryImages.length === 3 ? 'Details' : detailItem.label;
+            {galleryImages.map((item, idx) => {
+              const displayLabel =
+                item.label.startsWith('Detail') && detailCount === 1 ? 'Details' : item.label;
               return (
                 <button
-                  key={detailIdx}
+                  key={`${item.label}-${idx}`}
                   type="button"
-                  onClick={() => setActiveImageIndex(detailIdx)}
+                  onClick={() => setActiveImageIndex(idx)}
                   className={`px-2.5 py-[2px] rounded-[0.2rem] text-[10.5px] font-grotesk font-semibold tracking-[0.08em] uppercase transition-colors cursor-pointer ${
-                    activeImageIndex === detailIdx
+                    activeImageIndex === idx
                       ? 'bg-white/28 border border-white/80 text-white shadow-sm'
                       : 'text-white/80 hover:text-white'
                   }`}
                 >
-                  {detailLabel}
+                  {displayLabel}
                 </button>
               );
             })}
@@ -284,12 +286,15 @@ export const MobileProductDetail: React.FC<MobileProductDetailProps> = ({
         <div className="w-full pl-4 pr-12 flex items-center justify-center gap-2 my-2 py-1 overflow-x-auto">
           {galleryImages.map((img, idx) => {
             const isSelected = activeImageIndex === idx;
+            const isEditorialThumb = Boolean(hasEditorial && idx === 0);
             return (
               <button
                 key={idx}
                 type="button"
                 onClick={() => setActiveImageIndex(idx)}
-                className={`relative w-14 h-14 rounded-xl overflow-hidden p-1 transition-all cursor-pointer outline-none flex items-center justify-center ${
+                className={`relative w-14 h-14 rounded-xl overflow-hidden ${
+                  isEditorialThumb ? 'p-0' : 'p-1'
+                } transition-all cursor-pointer outline-none flex items-center justify-center ${
                   isSelected
                     ? 'bg-white/30 border-2 border-white scale-105 shadow-md'
                     : 'bg-white/10 border border-white/20 hover:bg-white/20 opacity-70 hover:opacity-100'
@@ -299,9 +304,9 @@ export const MobileProductDetail: React.FC<MobileProductDetailProps> = ({
                 <SmartImage
                   src={img.src}
                   alt={img.label}
-                  className="w-full h-full object-contain"
+                  className={`w-full h-full ${isEditorialThumb ? 'object-cover object-top' : 'object-contain'}`}
                   sizes="56px"
-                  skeletonClassName="inset-1 rounded-[0.35rem]"
+                  skeletonClassName={isEditorialThumb ? 'inset-0 rounded-xl' : 'inset-1 rounded-[0.35rem]'}
                   skeletonVariant="compact"
                   loading="lazy"
                   decoding="async"
@@ -313,8 +318,14 @@ export const MobileProductDetail: React.FC<MobileProductDetailProps> = ({
         </div>
       )}
 
-      {/* 4. Translucent Frosted Details Card in Normal Flow */}
-      <div className="w-full rounded-[0.5rem] bg-white/[0.12] border border-white/20 backdrop-blur-xl p-3.5 sm:p-4 flex flex-col items-center text-center mt-2 shadow-[0_8px_32px_rgba(4,24,43,0.3)]">
+      {/* 4. Translucent Frosted Blue Details Panel in Normal Flow */}
+      <div
+        className={`w-full ${
+          hasEditorial
+            ? 'rounded-[1rem] bg-gradient-to-b from-sky-300/24 via-[#184b7a]/45 to-[#0b2747]/65 border border-white/30'
+            : 'rounded-[0.5rem] bg-white/[0.12] border border-white/20'
+        } backdrop-blur-xl p-3.5 sm:p-4 flex flex-col items-center text-center mt-2 shadow-[0_12px_36px_rgba(4,24,43,0.34)]`}
+      >
         {/* Product Name + Subtitle + Color */}
         <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
           {product.name}

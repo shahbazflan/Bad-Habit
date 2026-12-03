@@ -69,6 +69,22 @@
             }
           }
         }, true);
+
+        // GitHub Pages SPA deep-link restoration (?p=/path)
+        try {
+          var search = window.location.search;
+          if (search && search.indexOf('?p=') === 0) {
+            var params = new URLSearchParams(search);
+            var targetPath = params.get('p');
+            if (targetPath && targetPath.charAt(0) === '/') {
+              var rest = params.get('q');
+              var restored = targetPath + (rest ? '?' + rest : '') + window.location.hash;
+              window.history.replaceState(null, '', restored);
+            }
+          }
+        } catch (e) {
+          // Ignore History API restrictions
+        }
       })();
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -83,12 +99,14 @@
     <link rel="canonical" href="https://storebadhabit.com/" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="fb:app_id" content="1876320856885682" />
     <meta property="og:site_name" content="BAD HABIT" />
     <meta property="og:title" content="BAD HABIT" />
     <meta property="og:description" content="BAD HABIT — Luxury architectural fashion runway and clothing showroom. YOU KNOW YOU WANT IT." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://storebadhabit.com/" />
     <meta property="og:image" content="https://storebadhabit.com/og-bad-habit.jpg" />
+    <meta property="og:image:secure_url" content="https://storebadhabit.com/og-bad-habit.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />

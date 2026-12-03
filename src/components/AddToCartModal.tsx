@@ -1,6 +1,10 @@
 import React from 'react';
 import { useCart } from '../context/CartContext';
-import { getProductSubtitle } from '../data/products';
+import {
+  getProductSubtitle,
+  getProductDisplayImage,
+  isEditorialProductImage,
+} from '../data/products';
 import { SmartImage } from './SmartImage';
 
 export const AddToCartModal: React.FC = () => {
@@ -70,19 +74,27 @@ export const AddToCartModal: React.FC = () => {
         </div>
 
         {/* Product Details: Thumbnail, Name, Size, Qty, Price */}
-        <div className="flex items-center gap-4 py-3 border-y border-white/15 my-2">
-          <div className="relative w-16 h-20 shrink-0 bg-white/5 rounded-xl border border-white/10 flex items-center justify-center p-1 overflow-hidden">
-            <SmartImage
-              src={recentlyAddedItem.image}
-              alt={recentlyAddedItem.name}
-              className="w-full h-full object-contain select-none"
-              sizes="64px"
-              skeletonClassName="inset-1 rounded-[0.35rem]"
-              skeletonVariant="compact"
-              loading="eager"
-              decoding="async"
-            />
-          </div>
+        {(() => {
+          const displaySrc = getProductDisplayImage(recentlyAddedItem.productId, recentlyAddedItem.image);
+          const isEditorial = isEditorialProductImage(displaySrc);
+          return (
+            <div className="flex items-center gap-4 py-3 border-y border-white/15 my-2">
+              <div
+                className={`relative w-16 h-20 shrink-0 bg-white/5 rounded-xl border border-white/15 flex items-center justify-center ${
+                  isEditorial ? 'p-0' : 'p-1'
+                } overflow-hidden`}
+              >
+                <SmartImage
+                  src={displaySrc}
+                  alt={recentlyAddedItem.name}
+                  className={`w-full h-full ${isEditorial ? 'object-cover object-top' : 'object-contain'} select-none`}
+                  sizes="64px"
+                  skeletonClassName={isEditorial ? 'inset-0 rounded-xl' : 'inset-1 rounded-[0.35rem]'}
+                  skeletonVariant="compact"
+                  loading="eager"
+                  decoding="async"
+                />
+              </div>
           <div className="flex flex-col flex-1 min-w-0">
             <h4 className="font-display text-sm font-bold text-white tracking-tight truncate">
               {recentlyAddedItem.name}
@@ -98,11 +110,13 @@ export const AddToCartModal: React.FC = () => {
               </span>
               <span>Qty: {recentlyAddedItem.quantity}</span>
             </div>
-            <div className="font-display text-sm font-bold text-white mt-1.5 tracking-tight">
-              {recentlyAddedItem.formattedPrice}
+              <div className="font-display text-sm font-bold text-white mt-1.5 tracking-tight">
+                {recentlyAddedItem.formattedPrice}
+              </div>
             </div>
           </div>
-        </div>
+          );
+        })()}
 
         {/* Action Controls: Checkout, View Shopping Bag, Continue Shopping */}
         <div className="flex flex-col gap-2.5 mt-5">

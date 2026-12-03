@@ -1,7 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useCart } from '../context/CartContext';
 import { useMember } from '../context/MemberContext';
-import { PRODUCTS, getProductSubtitle } from '../data/products';
+import {
+  PRODUCTS,
+  getProductSubtitle,
+  getProductDisplayImage,
+  isEditorialProductImage,
+} from '../data/products';
 import { SmartImage } from './SmartImage';
 
 const prefetchCheckoutView = () => {
@@ -112,19 +117,25 @@ export const MobileShoppingBag: React.FC<MobileShoppingBagProps> = ({
             <div className="flex flex-col gap-3">
               {items.map((item) => {
                 const lineTotal = item.price * item.quantity;
+                const displaySrc = getProductDisplayImage(item.productId, item.image);
+                const isEditorial = isEditorialProductImage(displaySrc);
                 return (
                   <div
                     key={`${item.productId}-${item.size}`}
                     className="relative w-full rounded-[0.5rem] bg-white/[0.08] border border-white/15 p-3 flex items-center gap-3.5 transition-all"
                   >
                     {/* Thumbnail in rounded container */}
-                    <div className="relative w-16 h-20 rounded-lg bg-white/[0.06] border border-white/10 flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                    <div
+                      className={`relative w-16 h-20 rounded-lg bg-white/[0.06] border border-white/15 flex items-center justify-center ${
+                        isEditorial ? 'p-0' : 'p-1'
+                      } shrink-0 overflow-hidden`}
+                    >
                       <SmartImage
-                        src={item.image}
+                        src={displaySrc}
                         alt={item.name}
-                        className="max-h-full max-w-full object-contain"
+                        className={isEditorial ? 'w-full h-full object-cover object-top' : 'max-h-full max-w-full object-contain'}
                         sizes="64px"
-                        skeletonClassName="inset-1 rounded-[0.35rem]"
+                        skeletonClassName={isEditorial ? 'inset-0 rounded-lg' : 'inset-1 rounded-[0.35rem]'}
                         skeletonVariant="compact"
                         loading="lazy"
                         decoding="async"

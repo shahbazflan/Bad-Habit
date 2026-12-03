@@ -2646,6 +2646,127 @@ apiRouter.get('/orders/:orderNumber', async (req, res) => {
   }
 });
 
+const PAGE_SEO_LIST = [
+  { id: 'BH-T01', name: 'Midnight Blue', category: 'Trousers', numericPrice: '5799', image: '/assets/trousers_v2/midnight_blue_front_only_v2.webp', description: 'Midnight Blue — Pure washed architectural linen trousers by BAD HABIT. PKR 5,799.' },
+  { id: 'BH-T06', name: 'Ivory Trousers', category: 'Trousers', numericPrice: '5799', image: '/assets/trousers_v2/ivory_trousers_front_only_v2.webp', description: 'Ivory Trousers — Natural textured slub linen blend trousers by BAD HABIT. PKR 5,799.' },
+  { id: 'BH-T07', name: 'Sage Trousers', category: 'Trousers', numericPrice: '5799', image: '/assets/trousers_v2/sage_trousers_front_only_v2.webp', description: 'Sage Trousers — Garment-dyed cotton-linen weave trousers by BAD HABIT. PKR 5,799.' },
+  { id: 'BH-T08', name: 'Stone Trousers', category: 'Trousers', numericPrice: '5799', image: '/assets/trousers_v2/stone_trousers_front_only_v2.webp', description: 'Stone Trousers — Earth-tone washed linen architectural trousers by BAD HABIT. PKR 5,799.' },
+  { id: 'BH-T10', name: 'Classic Brown Trousers', category: 'Trousers', numericPrice: '5799', image: '/assets/trousers_v2/classic_brown_front_only_v2.webp', description: 'Classic Brown Trousers — Garment-washed cotton twill by BAD HABIT. PKR 5,799.' },
+  { id: 'BH-T09', name: 'Deep Charcoal Balloon Pants', category: 'Trousers', numericPrice: '7999', image: '/assets/trousers_v2/deep_charcoal_front_only_v2.webp', description: 'Deep Charcoal Balloon Pants — Volumetric structured twill by BAD HABIT. PKR 7,999.' },
+  { id: 'BH-T05', name: 'Ash Baggy', category: 'Trousers', numericPrice: '7999', image: '/assets/trousers_v2/ash_baggy_front_only_v2.webp', description: 'Ash Baggy Trousers — Wide architectural drape by BAD HABIT. PKR 7,999.' },
+  { id: 'BH-T11', name: 'Chocolate Balloon Pants', category: 'Trousers', numericPrice: '7999', image: '/assets/trousers_v2/chocolate_balloon_front_only_v2.webp', description: 'Chocolate Balloon Pants — Volumetric structured heavy-loopback cotton by BAD HABIT. PKR 7,999.' },
+  { id: 'BH-H01', name: 'Storm Blue Sweatshirt', category: 'Hoodies', numericPrice: '4499', image: '/assets/hoodies/storm_blue_front_only_v2.webp', description: 'Storm Blue Sweatshirt — Heavyweight loopback French terry by BAD HABIT. PKR 4,499.' },
+  { id: 'BH-H02', name: 'Onyx Hoodie', category: 'Hoodies', numericPrice: '4499', image: '/assets/hoodies/onyx_hoodie_front_only_v2.webp', description: 'Onyx Hoodie — 500 GSM heavyweight brushed fleece by BAD HABIT. PKR 4,499.' },
+  { id: 'BH-H03', name: 'Ivory Sweatshirt', category: 'Hoodies', numericPrice: '4499', image: '/assets/hoodies/ivory_sweatshirt_front_only_v2.webp', description: 'Ivory Sweatshirt — Heavyweight fleece in natural ivory by BAD HABIT. PKR 4,499.' },
+  { id: 'BH-H04', name: 'Dusty Rose Hoodie', category: 'Hoodies', numericPrice: '4499', image: '/assets/hoodies/dusty_rose_hoodie_front_only_v2.webp', description: 'Dusty Rose Hoodie — Peach-finish brushed cotton by BAD HABIT. PKR 4,499.' },
+  { id: 'BH-H05', name: 'Off-White Hoodie', category: 'Hoodies', numericPrice: '4499', image: '/assets/hoodies/off_white_hoodie_front_only_v2.webp', description: 'Off-White Hoodie — 480 GSM heavyweight fleece by BAD HABIT. PKR 4,499.' },
+  { id: 'BH-H06', name: 'Charcoal Raglan Hoodie', category: 'Hoodies', numericPrice: '4499', image: '/assets/hoodies/charcoal_raglan_hoodie_front_v2.webp', description: 'Charcoal Raglan Hoodie — 500 GSM acid-washed French terry by BAD HABIT. PKR 4,499.' },
+  { id: 'BH-H07', name: 'Slate Grey Sweatshirt', category: 'Hoodies', numericPrice: '4499', image: '/assets/hoodies/slate_grey_sweatshirt_front_v2.webp', description: 'Slate Grey Sweatshirt — Pigment-dyed heavyweight cotton by BAD HABIT. PKR 4,499.' },
+  { id: 'BH-H08', name: 'Chocolate Hoodie', category: 'Hoodies', numericPrice: '4499', image: '/assets/hoodies/washed_umber_hoodie_front_v2.webp', description: 'Chocolate Hoodie — 480 GSM enzyme-washed brushed cotton fleece by BAD HABIT. PKR 4,499.' },
+  { id: 'BH-H09', name: 'Oatmeal Hoodie', category: 'Hoodies', numericPrice: '4499', image: '/assets/hoodies/oatmeal_hoodie_front_v2.webp', description: 'Oatmeal Hoodie — 500 GSM heavyweight brushed fleece by BAD HABIT. PKR 4,499.' },
+  { id: 'BH-S05', name: 'Magnum Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/magnum_boxy_front_v2.webp', description: 'Magnum Shirt (Rough Cuban collar) — Matte poplin by BAD HABIT. PKR 4,249.' },
+  { id: 'BH-S06', name: 'Rough Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/rough_boxy_front_v2.webp', description: 'Rough Shirt (Rough Cuban collar) — Textured European poplin by BAD HABIT. PKR 4,249.' },
+  { id: 'BH-S04', name: 'Maroon Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/maroon_boxy_front_v2.webp', description: 'Maroon Shirt (Rough Cuban collar) — Garment-washed poplin by BAD HABIT. PKR 4,249.' },
+  { id: 'BH-S03', name: 'Espresso Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/espresso_boxy_photo_v3.webp', description: 'Espresso Shirt (Rough Cuban collar) — Washed mulberry silk blend by BAD HABIT. PKR 4,249.' },
+  { id: 'BH-S02', name: 'Cream Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/cream_boxy_front_v2.webp', description: 'Cream Shirt (Rough Cuban collar) — Textured slub cotton by BAD HABIT. PKR 4,249.' },
+  { id: 'BH-S01', name: 'Foam Shirt', category: 'Shirts', numericPrice: '4249', image: '/assets/shirts/foam_boxy_front_v2.webp', description: 'Foam Shirt (Rough Cuban collar) — European poplin cotton by BAD HABIT. PKR 4,249.' },
+];
+
+const PAGE_PRODUCT_BY_SLUG = new Map<string, (typeof PAGE_SEO_LIST)[number]>();
+for (const item of PAGE_SEO_LIST) {
+  const plainSlug = item.name.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const canonicalSlug =
+    item.category === 'Trousers' && !plainSlug.endsWith('-trousers') && !plainSlug.endsWith('-pants')
+      ? `${plainSlug}-trousers`
+      : plainSlug;
+  PAGE_PRODUCT_BY_SLUG.set(canonicalSlug, item);
+  if (!PAGE_PRODUCT_BY_SLUG.has(plainSlug)) PAGE_PRODUCT_BY_SLUG.set(plainSlug, item);
+  if (item.id === 'BH-H08') PAGE_PRODUCT_BY_SLUG.set('washed-umber-hoodie', item);
+}
+
+apiRouter.get('/page', (req, res) => {
+  // Always strip HTTP Range header so Meta Sharing Debugger receives 200 OK instead of 206
+  delete req.headers.range;
+  const rawPath = typeof req.query.path === 'string' ? req.query.path : req.originalUrl || '/';
+  const cleanPath = (rawPath.split('?')[0] || '/').replace(/^\/api\/page\/?/, '/');
+  const normalizedPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
+
+  const rawHost = req.get('x-forwarded-host') || req.get('host');
+  const host = rawHost ? rawHost.split(',')[0].trim() : 'storebadhabit.com';
+  const rawProto = req.get('x-forwarded-proto') || req.protocol || 'https';
+  const proto = rawProto.split(',')[0].trim() || 'https';
+  const origin = `${proto}://${host}`;
+  const ogUrl = `${origin}${normalizedPath}`;
+  const ogImageUrl = `${origin}/og-bad-habit.jpg`;
+
+  const candidates = [
+    path.join(process.cwd(), 'dist', 'index.html'),
+    path.join(process.cwd(), 'index.html'),
+  ];
+  let html = '';
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      html = fs.readFileSync(candidate, 'utf-8');
+      break;
+    }
+  }
+
+  if (!html) {
+    return res
+      .status(200)
+      .set({
+        'Content-Type': 'text/html; charset=utf-8',
+        'Accept-Ranges': 'none',
+        'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
+      })
+      .send('<!doctype html><html lang="en"><head><meta charset="UTF-8" /><title>BAD HABIT</title></head><body>BAD HABIT</body></html>');
+  }
+
+  let out = html
+    .replace(/https:\/\/storebadhabit\.com\/og-bad-habit\.jpg/g, escapeHtml(ogImageUrl))
+    .replace(/https:\/\/storebadhabit\.com\//g, escapeHtml(ogUrl));
+
+  const envFbAppId = (process.env.FB_APP_ID || '').trim();
+  if (envFbAppId) {
+    if (/<meta\s+property="fb:app_id"/i.test(out)) {
+      out = out.replace(/(<meta\s+property="fb:app_id"\s+content=")[^"]*(")/i, `$1${escapeHtml(envFbAppId)}$2`);
+    } else {
+      out = out.replace(/<meta\s+property="og:site_name"/i, `<meta property="fb:app_id" content="${escapeHtml(envFbAppId)}" />\n    <meta property="og:site_name"`);
+    }
+  }
+
+  let slug = normalizedPath.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (slug.startsWith('products/')) slug = slug.slice('products/'.length);
+  else if (slug.startsWith('product/')) slug = slug.slice('product/'.length);
+  const product = slug ? PAGE_PRODUCT_BY_SLUG.get(slug) : undefined;
+
+  if (product) {
+    const title = `${product.name} — BAD HABIT`;
+    const safeTitle = escapeHtml(title);
+    const safeDesc = escapeHtml(product.description);
+    out = out
+      .replace(/<title>.*?<\/title>/i, `<title>${safeTitle}</title>`)
+      .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/i, `$1${safeDesc}$2`)
+      .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/i, `$1${safeTitle}$2`)
+      .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/i, `$1${safeDesc}$2`)
+      .replace(/(<meta\s+property="og:type"\s+content=")[^"]*(")/i, `$1product$2`)
+      .replace(/(<meta\s+name="twitter:title"\s+content=")[^"]*(")/i, `$1${safeTitle}$2`)
+      .replace(/(<meta\s+name="twitter:description"\s+content=")[^"]*(")/i, `$1${safeDesc}$2`)
+      .replace(
+        /<!-- HERO_PRELOAD_START -->[\s\S]*?<!-- HERO_PRELOAD_END -->/,
+        `<link rel="preload" as="image" type="image/webp" href="/clean_plate_mobile_hd.webp?v=opt30" media="(max-width: 767px)" fetchpriority="high" />\n    <link rel="preload" as="image" type="image/avif" href="/clean_plate_1376.avif?v=opt26" media="(min-width: 768px)" fetchpriority="high" />\n    <link rel="preload" as="image" type="image/webp" href="${escapeHtml(product.image)}" fetchpriority="high" />\n    <meta property="product:price:amount" content="${product.numericPrice}" />\n    <meta property="product:price:currency" content="PKR" />`
+      );
+  }
+
+  res.status(200).set({
+    'Content-Type': 'text/html; charset=utf-8',
+    'Accept-Ranges': 'none',
+    'X-Content-Type-Options': 'nosniff',
+    'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
+  });
+  return res.send(out);
+});
+
 // Global Express JSON & route error handler
 apiRouter.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err?.type === 'entity.parse.failed') {
@@ -2657,6 +2778,11 @@ apiRouter.use((err: any, _req: express.Request, res: express.Response, _next: ex
 
 export function createApiApp() {
   const app = express();
+  app.use((req, res, next) => {
+    delete req.headers.range;
+    res.setHeader('Accept-Ranges', 'none');
+    next();
+  });
   app.use(compression({ threshold: 1024 }));
   app.use(express.json({ limit: '1mb' }));
   app.get('/healthz', (_req, res) => {
@@ -2678,6 +2804,11 @@ export function createApiApp() {
 
 // Standalone Express instance exported as default for Vercel Serverless Functions
 const vercelApp = express();
+vercelApp.use((req, res, next) => {
+  delete req.headers.range;
+  res.setHeader('Accept-Ranges', 'none');
+  next();
+});
 vercelApp.use(compression({ threshold: 1024 }));
 vercelApp.use(express.json({ limit: '1mb' }));
 vercelApp.use('/api', apiRouter);
